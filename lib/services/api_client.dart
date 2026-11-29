@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
 import 'package:myportofolio_mobile/models/achievement.dart';
 import 'package:myportofolio_mobile/models/experience.dart';
+
 /// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {
   const ApiException(this.statusCode, this.message);
@@ -41,7 +42,7 @@ class ApiClient {
   Future<List<Experience>> getExperiences() async {
     final response = await _client.get(
       _uri('/api/v1/experiences/'),
-      headers: const {'Accept' : 'application/json'},
+      headers: const {'Accept': 'application/json'},
     );
     _ensureSuccess(response);
 
@@ -73,23 +74,23 @@ class ApiClient {
 
   Future<Experience> createExperience(
     Experience experience, {
-      required String token,
-    }) async {
-      final response = await _client.post(
-        _uri('/api/v1/experiences/'),
-        headers: {
-          'Accept' : 'application/json',
-          'Content-Type' : 'application/json; charset=UTF-8',
-          'Authorization' : 'Token $token',
-        },
-        body: jsonEncode(experience.toJson()),
-      );
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('/api/v1/experiences/'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Token $token',
+      },
+      body: jsonEncode(experience.toJson()),
+    );
 
-      _ensureSuccess(response);
+    _ensureSuccess(response);
 
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      return Experience.fromJson(decoded);
-    }
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return Experience.fromJson(decoded);
+  }
 
   Future<String> obtainToken(String username, String password) async {
     // Isian TODO tutorial: tukar username + password menjadi token
