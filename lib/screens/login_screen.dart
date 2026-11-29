@@ -34,14 +34,12 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Login failed (status ${e.statusCode}).')),
       );
-    }
-        catch (e) {
+    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Cannot connect to server: $e')),
-      );
-    }
-     finally {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Cannot connect to server: $e')));
+    } finally {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
