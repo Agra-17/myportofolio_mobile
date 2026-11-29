@@ -32,7 +32,7 @@ class Experience {
   final String description;
 
   /// Salah satu dari: internship, research, volunteer, part-time, full-time, freelance.
-  
+
   final String category;
 
   /// URL gambar opsional. Dikirim null kalau tidak di isi.
@@ -42,7 +42,7 @@ class Experience {
   final DateTime? startedAt;
   final DateTime? endedAt;
 
-// untuk yang sifatnya readonly
+  // untuk yang sifatnya readonly
 
   /// Label kategori yang mudah dibaca, misalnya "Full-Time".
   @JsonKey(includeToJson: false, defaultValue: '')
