@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/screens/achievement_form_screen.dart';
 import 'package:myportofolio_mobile/screens/achievement_list_screen.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
@@ -82,15 +83,27 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
           ListTile(
+            leading: const Icon(Icons.work_history_outlined),
+            title: const Text('Experiences'),
+            onTap: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ExperienceListScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.work_outline),
             title: const Text('Tambah Pengalaman'),
-            onTap: () {
+            onTap: () async {
               final navigator = Navigator.of(context);
-
-              navigator.pop(); // Tutup drawer terlebih dahulu.
-              navigator.push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ExperienceFormPage(),
+              final loggedIn = await ensureLoggedIn(context);
+              if (!loggedIn) return;
+              navigator.pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const ExperienceFormPage(),
                 ),
               );
             },

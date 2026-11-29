@@ -25,6 +25,11 @@ class MyHomePage extends StatelessWidget {
       Icons.work_outline,
       const Color.fromARGB(255, 79, 128, 104),
     ),
+    ItemHomepage(
+      "Lihat Pengalaman",
+      Icons.work_history,
+      const Color.fromARGB(255, 201, 217, 111),
+    ),
     ItemHomepage("Logout", Icons.logout, Color.fromARGB(255, 168, 63, 50)),
   ];
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/screens/achievement_form_screen.dart';
 import 'package:myportofolio_mobile/screens/achievement_list_screen.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
@@ -35,8 +36,14 @@ class ItemCard extends StatelessWidget {
         MaterialPageRoute(builder: (context) => const AchievementFormScreen()),
       );
     } else if (item.name == "Tambah Pengalaman") {
+      final loggedIn = await ensureLoggedIn(context);
+      if (!loggedIn) return;
       navigator.push(
         MaterialPageRoute(builder: (context) => const ExperienceFormPage()),
+      );
+    } else if (item.name == "Lihat Pengalaman") {
+      navigator.push(
+        MaterialPageRoute(builder: (context) => const ExperienceListScreen()),
       );
     } else if (item.name == "Logout") {
       final authState = context.read<AuthState>();
