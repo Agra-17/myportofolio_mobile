@@ -2,9 +2,6 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'achievement.g.dart';
 
-/// Portfolio achievement synchronized with the Django REST Framework API.
-///
-/// Disesuaikan dengan AchievementSerializer di Django:
 /// id, title, description, scale, date_achieved, issuer.
 @JsonSerializable(fieldRename: FieldRename.snake)
 class Achievement {
