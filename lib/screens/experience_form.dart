@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../widgets/left_drawer.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:provider/provider.dart';
 
 class ExperienceFormPage extends StatefulWidget {
   const ExperienceFormPage({super.key});
@@ -16,6 +21,7 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
   String _description = '';
   String _category = 'full-time';
   String _thumbnail = '';
+  bool _isSubmitting = false;
   final _startDateKey = GlobalKey<FormFieldState<DateTime>>();
   final _endDateKey = GlobalKey<FormFieldState<DateTime>>();
 
@@ -57,102 +63,165 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
   }
 
   Widget _buildDateField({
-  required GlobalKey<FormFieldState<DateTime>> fieldKey,
-  required String label,
-  String? Function(DateTime?)? validator,
-}) {
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: FormField<DateTime>(
-      key: fieldKey,
-      validator: validator,
-      builder: (field) {
-        final date = field.value;
+    required GlobalKey<FormFieldState<DateTime>> fieldKey,
+    required String label,
+    String? Function(DateTime?)? validator,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: FormField<DateTime>(
+        key: fieldKey,
+        validator: validator,
+        builder: (field) {
+          final date = field.value;
 
-        return InkWell(
-          onTap: () async {
-            FocusScope.of(context).unfocus();
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: date ?? DateTime.now(),
-              firstDate: DateTime(1),
-              lastDate: DateTime(9999, 12, 31),
-            );
+          return InkWell(
+            onTap: () async {
+              FocusScope.of(context).unfocus();
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: date ?? DateTime.now(),
+                firstDate: DateTime(1),
+                lastDate: DateTime(9999, 12, 31),
+              );
 
-            if (field.mounted && picked != null) {
-              field.didChange(picked);
-            }
-          },
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: label,
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.calendar_today),
-              errorText: field.errorText,
-              suffixIcon: date == null
-                  ? null
-                  : IconButton(
-                      tooltip: 'Kosongkan tanggal',
-                      icon: const Icon(Icons.clear),
-                      onPressed: () => field.didChange(null),
-                    ),
+              if (field.mounted && picked != null) {
+                field.didChange(picked);
+              }
+            },
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: label,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.calendar_today),
+                errorText: field.errorText,
+                suffixIcon: date == null
+                    ? null
+                    : IconButton(
+                        tooltip: 'Kosongkan tanggal',
+                        icon: const Icon(Icons.clear),
+                        onPressed: () => field.didChange(null),
+                      ),
+              ),
+              child: Text(
+                date == null
+                    ? 'Pilih tanggal'
+                    : MaterialLocalizations.of(context).formatShortDate(date),
+              ),
             ),
-            child: Text(
-              date == null
-                  ? 'Pilih tanggal'
-                  : MaterialLocalizations.of(context).formatShortDate(date),
-            ),
-          ),
-        );
-      },
-    ),
-  );
-}
+          );
+        },
+      ),
+    );
+  }
 
-  void _showSummary() {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
-    final startDate = _startDateKey.currentState?.value;
-    final endDate = _endDateKey.currentState?.value;
-    final dates = MaterialLocalizations.of(context);
-
-    final startLabel =
-        startDate == null ? 'Belum diisi' : dates.formatShortDate(startDate);
-    final endLabel =
-        endDate == null ? 'Belum diisi' : dates.formatShortDate(endDate);
-
+  Future<void> _submit() async {
+    // 1. Validasi form.
+    if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
 
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
+    // 2. Pastikan user sudah login (kalau belum, buka LoginScreen).
+    final loggedIn = await ensureLoggedIn(context);
+    if (!loggedIn || !mounted) return;
+
+    final token = context.read<AuthState>().token!;
+    final newExperience = Experience(
+      title: _title.trim(),
+      description: _description.trim(),
+      category: _category,
+      // URL kosong dikirim sebagai null, bukan "" (URLField Django).
+      thumbnail: _thumbnail.isEmpty ? null : _thumbnail,
+      startedAt: _startDateKey.currentState?.value,
+      endedAt: _endDateKey.currentState?.value,
+    );
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      // 3. Kirim POST ke Django dengan token.
+      final created = await context.read<ApiClient>().createExperience(
+        newExperience,
+        token: token,
+      );
+      if (!mounted) return;
+
+      // 4. Berhasil (201 Created): konfirmasi + pilihan lanjut.
+      final goToList = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
           title: const Text('Experience added successfully!'),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Nama Experience: ${_title.trim()}'),
-                Text('Deskripsi Experience: ${_description.trim()}'),
-                Text('Kategori: ${_categories[_category]}'),
-                Text('URL Gambar: ${_thumbnail.isEmpty ? 'Belum diisi' : _thumbnail}'),
-                Text('Tanggal Mulai: $startLabel'),
-                Text('Tanggal Selesai: $endLabel'),
-              ],
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Nama: ${created.title}'),
+              Text('Kategori: ${created.categoryDisplay}'),
+            ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('OK'),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Tambah Lagi'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Lihat Daftar'),
             ),
           ],
+        ),
+      );
+      if (!mounted) return;
+
+      if (goToList == true) {
+        // Buka daftar yang baru (otomatis GET ulang, entri baru langsung muncul).
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ExperienceListScreen()),
         );
-      },
-    );
+      } else {
+        _formKey.currentState!.reset();
+        setState(() {
+          _title = '';
+          _description = '';
+          _category = 'full-time';
+          _thumbnail = '';
+        });
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 401) {
+        // 5a. Token tidak valid / sudah dihapus: hapus sesi, minta login ulang.
+        await context.read<AuthState>().logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Session expired. Please log in again.'),
+          ),
+        );
+        await ensureLoggedIn(context);
+      } else {
+        // 5b. Error lain (400 validasi, 403 bukan superuser, 500, dll).
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save experience (${e.statusCode}).'),
+          ),
+        );
+      }
+    } catch (e) {
+      // Server mati / tidak ada koneksi.
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Cannot connect to server: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -253,8 +322,14 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
                     backgroundColor: Colors.indigo,
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: _showSummary,
-                  child: const Text('Simpan'),
+                  onPressed: _isSubmitting ? null : _submit,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Simpan'),
                 ),
               ],
             ),
