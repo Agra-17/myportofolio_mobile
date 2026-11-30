@@ -1,4 +1,5 @@
 # Project Portofolio Mobile
+[![CI](https://github.com/Agra-17/myportofolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/Agra-17/myportofolio_mobile/actions/workflows/main.yaml)
 
 Name: Muh. Agra Putra Davyza Chaniago  
 NPM: 2506624833  
@@ -28,17 +29,36 @@ git clone https://github.com/Agra-17/myportofolio_mobile.git
 cd myportofolio_mobile
 ```
 
-### 3. Install dependencies
+### 3. Install dependencies & generate code
 
 ```bash
 flutter pub get
+dart run build_runner build --delete-conflicting-outputs
 ```
+
+File `*.g.dart` (hasil generate `json_serializable`) tidak di-commit ke Git, sehingga perintah `build_runner` di atas wajib dijalankan setelah clone. Jalankan ulang perintah ini setiap kali ada perubahan pada file di folder `lib/models/`.
 
 ### 4. Run the application
 
+Aplikasi ini terhubung ke backend Django REST Framework dari website portofolio saya:
+
+- Repositori backend: https://github.com/Agra-17/myportofolio
+- API yang telah di-deploy: https://muh-agra-myportofolio.pws.cs.ui.ac.id
+
+URL backend diatur melalui `--dart-define=API_BASE_URL=...`. Jika tidak diisi, aplikasi memakai `http://10.0.2.2:8000` (alamat komputer lokal dari emulator Android).
+
 ```bash
-flutter run -d chrome
+# Terhadap backend yang sudah di-deploy
+flutter run -d chrome --dart-define=API_BASE_URL=https://muh-agra-myportofolio.pws.cs.ui.ac.id
+
+# Chrome + Django lokal (jalankan `python manage.py runserver` di repositori backend terlebih dahulu)
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+
+# Emulator Android + Django lokal (memakai default http://10.0.2.2:8000)
+flutter run
 ```
+
+Daftar experience dapat dilihat tanpa login. Untuk menambah experience baru, login menggunakan akun superuser Django.
 
 ### 5. Check code quality
 
@@ -54,33 +74,37 @@ Target pemeriksaan adalah `No issues found!`. Perintah di atas merupakan langkah
 myportofolio_mobile/
 ├── .github/
 │   └── workflows/
-│       └── main.yaml                      # Pipeline CI (build) dan CD (build_apk)
+│       └── main.yaml                         # Pipeline CI (build) dan CD (build_apk)
+├── android/                                  # Konfigurasi platform Android (Gradle, izin internet)
+├── ios/ · linux/ · macos/ · web/ · windows/  # Konfigurasi platform lain
 ├── lib/
-│   ├── main.dart                          # Titik masuk, MultiProvider (ApiClient & AuthState)
-│   ├── config.dart                        # API_BASE_URL lewat --dart-define
+│   ├── main.dart                             # Titik masuk, MultiProvider (ApiClient & AuthState)
+│   ├── config.dart                           # API_BASE_URL lewat --dart-define
 │   ├── models/
-│   │   ├── achievement.dart               # Model Achievement (json_serializable)
-│   │   └── experience.dart                # Model Experience (json_serializable)
+│   │   ├── achievement.dart                  # Model Achievement (json_serializable)
+│   │   └── experience.dart                   # Model Experience (json_serializable)
 │   ├── services/
-│   │   ├── api_client.dart                # Request HTTP ke Django REST API + ApiException
-│   │   └── auth_state.dart                # Menyimpan token login (ChangeNotifier)
+│   │   ├── api_client.dart                   # Request HTTP ke Django REST API + ApiException
+│   │   └── auth_state.dart                   # Menyimpan token login (ChangeNotifier)
 │   ├── screens/
-│   │   ├── menu.dart                      # Halaman utama, kartu identitas, dan model menu
-│   │   ├── login_screen.dart              # Halaman login untuk mendapatkan token
-│   │   ├── achievement_list_screen.dart   # Daftar achievement (FutureBuilder)
-│   │   ├── achievement_detail_screen.dart # Detail achievement
-│   │   ├── achievement_form_screen.dart   # Form Tambah Achievement (POST ke API)
-│   │   ├── experience_list_screen.dart    # Daftar experience (FutureBuilder + pull-to-refresh)
-│   │   ├── experience_detail_screen.dart  # Detail experience
-│   │   └── experience_form.dart           # Form Tambah Pengalaman (POST ke API)
+│   │   ├── menu.dart                         # Halaman utama, kartu identitas, dan menu
+│   │   ├── login_screen.dart                 # Halaman login untuk mendapatkan token
+│   │   ├── achievement_list_screen.dart      # Daftar achievement (FutureBuilder)
+│   │   ├── achievement_detail_screen.dart    # Detail achievement
+│   │   ├── achievement_form_screen.dart      # Form Tambah Achievement (POST ke API)
+│   │   ├── experience_list_screen.dart       # Daftar experience (FutureBuilder + pull-to-refresh)
+│   │   ├── experience_detail_screen.dart     # Detail experience
+│   │   └── experience_form.dart              # Form Tambah Pengalaman (POST ke API)
 │   └── widgets/
-│       ├── auth_guard.dart                # ensureLoggedIn(): membuka login bila belum login
-│       ├── left_drawer.dart               # Menu navigasi samping
-│       └── project_card.dart              # Kartu aksi di halaman utama
+│       ├── auth_guard.dart                   # ensureLoggedIn(): buka login bila belum login
+│       ├── left_drawer.dart                  # Menu navigasi samping
+│       └── project_card.dart                 # Kartu aksi di halaman utama
 ├── test/
-│   └── widget_test.dart                   # Pengujian widget menu, daftar, dan alur login
-├── pubspec.yaml                           # Konfigurasi dan dependensi proyek
-└── README.md                              # Dokumentasi dan jawaban refleksi
+│   └── widget_test.dart                      # Pengujian widget menu, daftar, dan alur login
+├── .gitignore                                # Mengabaikan build/ dan file *.g.dart
+├── analysis_options.yaml                     # Aturan lint untuk flutter analyze
+├── pubspec.yaml                              # Konfigurasi dan dependensi proyek
+└── README.md                                 # Dokumentasi dan jawaban refleksi
 ```
 
 Catatan: file `*.g.dart` di folder `models/` dibuat otomatis dengan `dart run build_runner build --delete-conflicting-outputs` dan tidak di-commit ke Git.
@@ -168,9 +192,9 @@ Contohnya, kolom URL Gambar Experience boleh dikosongkan. Kalau pengguna memasuk
 ### Tugas 9
 
 #### 1. Mengapa kita menggunakan @JsonSerializable(fieldRename: FieldRename.snake) dan @JsonKey(includeToJson: false) alih-alih mengirim objek Map<String, dynamic> mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.  
-FieldRename.snake digunakan untuk menyesuaikan penamaan camelCase di Dart dengan snake_case di Django. Dengan anotasi ini, field startedAt dan endedAt pada model Experience saya otomatis dipetakan menjadi started_at dan ended_at. Sementara itu, includeToJson: false saya pasang pada id dan field yang nilainya dihitung server, seperti categoryDisplay, thumbnailUrl, isOngoing, dan starCount. Field tersebut tetap dibaca saat GET, tetapi tidak ikut dikirim saat POST.
+FieldRename.snake digunakan untuk menyesuaikan penamaan camelCase di Dart dengan snake_case di Django. Dengan anotasi ini, field startedAt dan endedAt pada model Experience saya otomatis dipetakan menjadi started_at dan ended_at di file experience.g.dart yang dihasilkan build_runner, sehingga saya tidak perlu menulis nama key secara manual. Sementara itu, includeToJson: false saya pasang pada id (UUID dari Django) dan field read-only yang nilainya dihitung server, yaitu categoryDisplay, thumbnailUrl, isOngoing, dan starCount. Field tersebut tetap dibaca oleh fromJson saat GET, tetapi tidak ada di toJson, sehingga yang dikirim saat POST hanya title, description, category, thumbnail, started_at, dan ended_at.
 
-Pendekatan ini lebih aman dibandingkan Map mentah karena salah ketik nama field langsung terdeteksi oleh editor. Contohnya, jika di Map key started_at keliru ditulis start_date, Django akan mengabaikannya dan tetap mengembalikan 201 Created, sehingga data terlihat tersimpan padahal tanggalnya kosong. Selain itu, karena thumbnail bertipe String?, URL gambar yang dikosongkan dikirim sebagai null, bukan string kosong yang akan ditolak oleh URLField Django.
+Pendekatan ini lebih aman dibandingkan Map mentah karena widget cukup membuat objek Experience, dan nama key ditentukan oleh kode hasil generate, bukan diketik ulang di setiap tempat. Contoh bug yang dicegah: jika di Map key started_at keliru ditulis start_date, Django akan mengabaikannya dan tetap mengembalikan 201 Created, sehingga data terlihat tersimpan padahal tanggalnya kosong. Bug lain yang dicegah di model saya ada pada tanggal. Form saya menghasilkan nilai bertipe DateTime dari date picker, dan jika DateTime itu dimasukkan langsung ke Map lalu di-jsonEncode, aplikasi akan error karena DateTime tidak bisa diubah ke JSON. Dengan json_serializable, toJson otomatis mengubahnya menjadi string ISO 8601 (toIso8601String) yang bisa dibaca DateTimeField Django.
 
 #### 2. Mengapa Future yang diteruskan ke FutureBuilder harus diinisialisasi di dalam initState() alih-alih langsung di dalam build(), dan mengapa ApiClient sebaiknya melempar ApiException daripada mengembalikan null pada respons HTTP non-2xx?
 Future perlu diinisialisasi di initState() karena build() dapat dipanggil berulang kali, misalnya saat setState dipanggil atau layar diputar. Jika getExperiences() dipanggil di build(), setiap rebuild akan mengirim request baru sehingga halaman terus menampilkan loading. Sebaliknya, initState() hanya dijalankan sekali. Pada ExperienceListScreen saya, Future disimpan di _experiencesFuture, dan request baru hanya dikirim lewat _reload() saat pengguna menekan Retry atau melakukan pull-to-refresh.
