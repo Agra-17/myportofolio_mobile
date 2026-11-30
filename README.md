@@ -100,6 +100,7 @@ myportofolio_mobile/
 │       ├── left_drawer.dart                  # Menu navigasi samping
 │       └── project_card.dart                 # Kartu aksi di halaman utama
 ├── test/
+│   ├── api_client_test.dart                  # Unit test ApiClient Experience (GET, POST, 401)
 │   └── widget_test.dart                      # Pengujian widget menu, daftar, dan alur login
 ├── .gitignore                                # Mengabaikan build/ dan file *.g.dart
 ├── analysis_options.yaml                     # Aturan lint untuk flutter analyze
@@ -215,7 +216,7 @@ File *.g.dart dimasukkan ke .gitignore karena merupakan hasil generate, bukan ko
 
 Saya menggunakan LLM/AI dalam pengerjaan tugas ini. Penggunaan AI/LLM saya antara lain untuk : Memahami maksud dari tugas yang diberikan, Penentuan/pembuatan alur pengerjaan tugas yang teratur, membuat pengaturan dan penamaan pada commit disiplin, serta untuk memabntu melakukan fixing bug yang terjadi ketika melakukan implementasi. Saya meminta AI untuk memastikan juga apakah perubahan atau pengerjaan yang telah saya lakukan pada tugas ini sudah sesuai denga perintah tugas atau belum (untuk acuan panduannya saya pakai tutorial dan juga BRP yang telah di sediakan). Saya juga memanfaatkan beberapa dokumentasi framework dan beberapa platform lain seperti ppt, tutorial, dan video youtube. Penggunaan AI ini lebih saya gunakan untuk membantu saya dalam hal diskusi mengenai tugas yang diberikan dan juga untuk memperdalam materi/implementasi yang sekiranya saya belum memahaminya.
 
-AI assistance reference: [https://chatgpt.com/s/cx_6b03e2cf16248191915c94de11037e6f] AI Tools : github copilot chat, Claude  
+AI assistance reference: [https://claude.ai/share/f34d6abc-1c2b-4a3c-985d-9d3ef1a544bc] AI Tools : github copilot chat, Claude  
 
 ### References
 
