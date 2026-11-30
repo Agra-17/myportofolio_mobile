@@ -52,20 +52,38 @@ Target pemeriksaan adalah `No issues found!`. Perintah di atas merupakan langkah
 
 ```text
 myportofolio_mobile/
+├── .github/
+│   └── workflows/
+│       └── main.yaml                      # Pipeline CI (build) dan CD (build_apk)
 ├── lib/
-│   ├── main.dart                # Titik masuk dan konfigurasi aplikasi
+│   ├── main.dart                          # Titik masuk, MultiProvider (ApiClient & AuthState)
+│   ├── config.dart                        # API_BASE_URL lewat --dart-define
+│   ├── models/
+│   │   ├── achievement.dart               # Model Achievement (json_serializable)
+│   │   └── experience.dart                # Model Experience (json_serializable)
+│   ├── services/
+│   │   ├── api_client.dart                # Request HTTP ke Django REST API + ApiException
+│   │   └── auth_state.dart                # Menyimpan token login (ChangeNotifier)
 │   ├── screens/
-│   │   ├── experience_form.dart # Form Tambah Pengalaman dan dialog ringkasan
-│   │   ├── menu.dart            # Halaman utama, kartu identitas, dan model menu
-│   │   └── project_form.dart    # Form Tambah Proyek dari Tutorial 09
+│   │   ├── menu.dart                      # Halaman utama, kartu identitas, dan model menu
+│   │   ├── login_screen.dart              # Halaman login untuk mendapatkan token
+│   │   ├── achievement_list_screen.dart   # Daftar achievement (FutureBuilder)
+│   │   ├── achievement_detail_screen.dart # Detail achievement
+│   │   ├── achievement_form_screen.dart   # Form Tambah Achievement (POST ke API)
+│   │   ├── experience_list_screen.dart    # Daftar experience (FutureBuilder + pull-to-refresh)
+│   │   ├── experience_detail_screen.dart  # Detail experience
+│   │   └── experience_form.dart           # Form Tambah Pengalaman (POST ke API)
 │   └── widgets/
-│       ├── left_drawer.dart      # Menu navigasi samping
-│       └── project_card.dart    # Kartu aksi di halaman utama
+│       ├── auth_guard.dart                # ensureLoggedIn(): membuka login bila belum login
+│       ├── left_drawer.dart               # Menu navigasi samping
+│       └── project_card.dart              # Kartu aksi di halaman utama
 ├── test/
-│   └── widget_test.dart         # Pengujian widget Tambah Proyek
-├── pubspec.yaml                 # Konfigurasi dan dependensi proyek
-└── README.md                    # Dokumentasi dan jawaban refleksi
+│   └── widget_test.dart                   # Pengujian widget menu, daftar, dan alur login
+├── pubspec.yaml                           # Konfigurasi dan dependensi proyek
+└── README.md                              # Dokumentasi dan jawaban refleksi
 ```
+
+Catatan: file `*.g.dart` di folder `models/` dibuat otomatis dengan `dart run build_runner build --delete-conflicting-outputs` dan tidak di-commit ke Git.
 
 ### Tugas 7
 
@@ -147,20 +165,45 @@ GlobalKey adalah tanda pengenal unik yang bisa digunakan untuk mengakses widget 
 
 Contohnya, kolom URL Gambar Experience boleh dikosongkan. Kalau pengguna memasukkan gambar.jpg, validator menolaknya karena isian tersebut belum memiliki http:// atau https:// dan nama host. TextInputType.url memudahkan pengguna mengetik URL dengan menyesuaikan keyboard. Karena pengguna masih bisa mengetik atau menempelkan teks seperti gambar.jpg, saya tetap memeriksa formatnya lewat validator.
 
+### Tugas 9
+
+#### 1. Mengapa kita menggunakan @JsonSerializable(fieldRename: FieldRename.snake) dan @JsonKey(includeToJson: false) alih-alih mengirim objek Map<String, dynamic> mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.  
+FieldRename.snake digunakan untuk menyesuaikan penamaan camelCase di Dart dengan snake_case di Django. Dengan anotasi ini, field startedAt dan endedAt pada model Experience saya otomatis dipetakan menjadi started_at dan ended_at. Sementara itu, includeToJson: false saya pasang pada id dan field yang nilainya dihitung server, seperti categoryDisplay, thumbnailUrl, isOngoing, dan starCount. Field tersebut tetap dibaca saat GET, tetapi tidak ikut dikirim saat POST.
+
+Pendekatan ini lebih aman dibandingkan Map mentah karena salah ketik nama field langsung terdeteksi oleh editor. Contohnya, jika di Map key started_at keliru ditulis start_date, Django akan mengabaikannya dan tetap mengembalikan 201 Created, sehingga data terlihat tersimpan padahal tanggalnya kosong. Selain itu, karena thumbnail bertipe String?, URL gambar yang dikosongkan dikirim sebagai null, bukan string kosong yang akan ditolak oleh URLField Django.
+
+#### 2. Mengapa Future yang diteruskan ke FutureBuilder harus diinisialisasi di dalam initState() alih-alih langsung di dalam build(), dan mengapa ApiClient sebaiknya melempar ApiException daripada mengembalikan null pada respons HTTP non-2xx?
+Future perlu diinisialisasi di initState() karena build() dapat dipanggil berulang kali, misalnya saat setState dipanggil atau layar diputar. Jika getExperiences() dipanggil di build(), setiap rebuild akan mengirim request baru sehingga halaman terus menampilkan loading. Sebaliknya, initState() hanya dijalankan sekali. Pada ExperienceListScreen saya, Future disimpan di _experiencesFuture, dan request baru hanya dikirim lewat _reload() saat pengguna menekan Retry atau melakukan pull-to-refresh.
+
+ApiClient sebaiknya melempar ApiException karena null tidak menjelaskan penyebab kesalahan, sehingga layar tidak bisa membedakan data kosong, token tidak valid, atau server error. ApiException membawa kode status, sehingga tiap kesalahan bisa ditangani berbeda. Pada form Tambah Pengalaman saya, status 401 menghapus sesi dan mengarahkan pengguna ke halaman login, sedangkan kesalahan lain ditampilkan lewat SnackBar beserta kode statusnya. Pada halaman daftar, exception membuat FutureBuilder menampilkan pesan error dan tombol Retry.
+
+#### 3. Bandingkan SessionAuthentication milik Django (dari Tutorial 04/07) dengan TokenAuthentication milik DRF (dari Tutorial 10). Mengapa myportfolio_mobile menggunakan TokenAuthentication sementara SessionAuthentication tetap diaktifkan pada backend Django?  
+SessionAuthentication menyimpan sesi login di server, lalu browser menyimpan cookie sessionid yang terkirim otomatis pada setiap request. Karena terkirim otomatis, request seperti POST memerlukan token CSRF untuk mencegah penyalahgunaan dari website lain. TokenAuthentication memakai token dari endpoint /api/v1/auth/token/ yang dikirim manual lewat header Authorization: Token <key>, sehingga CSRF tidak diperlukan.
+
+Aplikasi Flutter saya menggunakan TokenAuthentication karena package http tidak mengelola cookie dan CSRF seperti browser. Token disimpan di AuthState lalu ditambahkan ke header request yang membutuhkan autentikasi, seperti createExperience. Jika pengguna belum login, ensureLoggedIn() akan membuka LoginScreen terlebih dahulu. SessionAuthentication tetap diaktifkan karena website portofolio dan Django Admin masih diakses lewat browser dengan login berbasis sesi. TokenAuthentication diletakkan di urutan pertama agar request tanpa kredensial yang valid mendapat status 401, sehingga aplikasi tahu pengguna perlu login kembali.
+
+#### 4. Jelaskan peran job build (very_good_workflows) dan build_apk dalam pipeline .github/workflows/main.yaml milikmu (termasuk pemeriksaan apa saja yang dijalankan very_good_workflows di balik layar). Mengapa berkas *.g.dart dimasukkan ke .gitignore meskipun CI membutuhkannya untuk menganalisis dan membangun aplikasi?  
+Job build adalah tahap Continuous Integration yang berjalan setiap ada pull request atau push ke main. Job ini memakai very_good_workflows yang menjalankan flutter pub get, build_runner, dart format, flutter analyze, serta flutter test dengan pengecekan coverage (file *.g.dart dikecualikan lewat coverage_excludes). Jika salah satu pemeriksaan gagal, job dinyatakan gagal. Job build_apk adalah tahap Continuous Delivery yang hanya berjalan setelah build berhasil (needs: build). Job ini membangun APK release dengan API_BASE_URL dari GitHub variable, lalu mengunggahnya sebagai artefak app-release-apk. Pada tugas ini, build_apk saya sempat gagal karena versi Android Gradle Plugin terlalu rendah untuk Flutter di server CI, padahal di laptop saya berjalan normal. Jadi, CI membantu menemukan masalah yang tidak terlihat saat pengujian lokal.
+
+File *.g.dart dimasukkan ke .gitignore karena merupakan hasil generate, bukan kode yang ditulis manual. Jika di-commit, file tersebut bisa tidak sesuai dengan model ketika model diubah tetapi build_runner lupa dijalankan. CI tetap bisa menganalisis dan membangun aplikasi karena kedua job selalu menjalankan build_runner terlebih dahulu.
+
 ### AI Disclosure
 
-Saya memakai LLM/AI dalam mengerjakan tugas ini. Penggunaan AI saya diantara lain untuk : Penentuan alur pengerjaan tugas, memahami maksud dari tugas secara mendalam, membuat pengaturan untuk git disiplin, dan membantu untuk fixing bug yang terjadi ketika melakukan implementasi. Saya juga meminta AI saya untuk memastikan apakah perubahan atau pengerjaan yang saya lakukan di tugas ini sudah sesuai dengan perintah tugas atau belum (acuannya adalah BRP yang telah ditetapkan dan juga tutorial sebagai contoh tempaltena). Saya juga memanfaatkan platform lain selain AI untuk mengerjakan tugas ini, seperti ppt, tutorial, dan dokumentasi untuk pencarian mendalam terkait syntaxnya. Penggunaan AI ini saya lebih fokuskan untuk membantu saya memahami basic dari tugasnya dan kegunaan dari tools yang tersedia. Selebihnya saya menggunakan AI untuk teman diskusi saya untuk memperdalam materi yang saya masih membingungkan dan ingin melakukan pemahaman yang mendalam (terutama ketika melakukan implementasi yang masih salah). 
+Saya menggunakan LLM/AI dalam pengerjaan tugas ini. Penggunaan AI/LLM saya antara lain untuk : Memahami maksud dari tugas yang diberikan, Penentuan/pembuatan alur pengerjaan tugas yang teratur, membuat pengaturan dan penamaan pada commit disiplin, serta untuk memabntu melakukan fixing bug yang terjadi ketika melakukan implementasi. Saya meminta AI untuk memastikan juga apakah perubahan atau pengerjaan yang telah saya lakukan pada tugas ini sudah sesuai denga perintah tugas atau belum (untuk acuan panduannya saya pakai tutorial dan juga BRP yang telah di sediakan). Saya juga memanfaatkan beberapa dokumentasi framework dan beberapa platform lain seperti ppt, tutorial, dan video youtube. Penggunaan AI ini lebih saya gunakan untuk membantu saya dalam hal diskusi mengenai tugas yang diberikan dan juga untuk memperdalam materi/implementasi yang sekiranya saya belum memahaminya.
 
-
-AI assistance reference: [https://chatgpt.com/s/cx_6b03e2cf16248191915c94de11037e6f] AI Tools : github copilot chat, codex chat, chatGPT  
+AI assistance reference: [https://chatgpt.com/s/cx_6b03e2cf16248191915c94de11037e6f] AI Tools : github copilot chat, Claude  
 
 ### References
 
 - Tutorial 09 : Basic Flutter (https://pbp.cs.ui.ac.id/en/tutorial/tutorial-9.html)
 - Dokumentasi Flutter : (https://docs.flutter.dev/) dan (https://api.flutter.dev/)
+- Dokumentasi json_serializable : (https://pub.dev/packages/json_serializable)
+- Dokumentasi Django REST Framework Authentication : (https://www.django-rest-framework.org/api-guide/authentication/)
 
 ### Progress Mingguan
 
 Pada minggu ini, progres saya berfokus pada dasar flutter seperti penyesuaian halaman utama menjadi portofolio pribadi. Saya menampilkan nama, NPM, dan kelas PBP, lalu memberikan warna berbeda pada tombol Lihat Proyek, Tambah Proyek, dan Logout. Warna kartu yang saya terapkan sengaja mengikuti tone warna portofolio website saya. Setiap tombol menampilkan SnackBar sesuai nama tombol yang ditekan. Saya juga mempelajari hubungan widget dalam widget tree, penggunaan BuildContext, serta perbedaan hot reload dan hot restart. (Minggu pertama Flutter)
 
 Pada minggu ini, progres saya berfokus pada pembuatan model baru yaitu experience (fokus pada pembuatan form dan penampilan ringkasan setelah mengisi formnya). Saya menambahkan fitur Tambah Pengalaman ke aplikasi flutter portofolio saya. Form bisa dibuka dari kartu di Home dan dari drawer. Saya menyesuaikan enam kolomnya dengan form di website portofolio saya, termasuk dropdown kategori, URL gambar, serta pemilih tanggal mulai dan selesai. Saya juga menambahkan validasi untuk isian wajib, URL, dan urutan tanggal. Setelah semua isian valid, tombol Simpan menampilkan ringkasannya dalam dialog. (Minggu kedua flutter)
+
+Pada minggu ini, progres saya berfokus pada menghubungkan aplikasi Flutter dengan Django REST API dari website portofolio saya. Saya membuat model Experience dengan json_serializable, halaman daftar dan detail experience dengan FutureBuilder, serta menghubungkan form Tambah Pengalaman ke API menggunakan token login. Saya juga menambahkan pipeline GitHub Actions untuk CI dan build APK, termasuk memperbaiki build yang gagal karena versi Android Gradle Plugin terlalu rendah. (Minggu ketiga flutter)
